@@ -5,10 +5,7 @@ const USER_HEADERS = ['username', 'name', 'passwordHash', 'initialPassword', 'ac
 const SESSION_TTL_SECONDS = 21600;
 const USER_NAMES = [
   'Natalia Amariles', 'Erika Arango', 'Valentina Arango', 'Dayana Argumedo', 'Anyelis Avila', 'Daniela Blanco', 'Ivan Bravo', 'Frainz Cambar',
-  'Ronald Cardoza', 'Sebastian Carmona', 'Raul Casadiego', 'Diana Ciro', 'Yeinys Contreras', 'Adriana De Avila', 'Yudis Florez', 'Pedro Fuentes', 'Jaiber Galvan', 'Claudia Garcia', 'Carolina Gonzalez', 'Libardo Grisales', 'Mario Hernandez', 'Geraldine Lopez', 'Rodrigo Lopez',
-  'Yiseth Medina', 'Duner Mendoza', 'Danilson Mendoza', 'Alba Muñoz', 'Fanelis Narvaez', 'Jose Ochoa', 'Sophia Pacheco', 'Margara Piedrahita',
-  'Yurianys Serna', 'Rosa Serna', 'Ana Utria', 'Yeisly Valladares',
-  'Vergara Solanyi'
+  'Ronald Cardoza', 'Sebastian Carmona', 'Raul Casadiego', 'Diana Ciro', 'Yeinys Contreras', 'Adriana De Avila', 'Yudis Florez', 'Pedro Fuentes', 'Jaiber Galvan', 'Claudia Garcia', 'Luiza Giraldo', 'Carolina Gonzalez', 'Libardo Grisales', 'Mario Hernandez', 'Geraldine Lopez', 'Bernardo Martinez', 'Duner Mendoza', 'Danilson Mendoza', 'Alba Muñoz', 'Fanelis Narvaez', 'Jose Ochoa', 'Sophia Pacheco', 'Jorge Mario Pereira', 'Margara Piedrahita', 'Jesus Quiceno', 'Yurianys Serna', 'Ana Utria', 'Yeisly Valladares'
 ];
 
 function getSheet() {
