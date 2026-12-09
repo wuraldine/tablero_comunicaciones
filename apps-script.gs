@@ -3,6 +3,8 @@ const USERS_SHEET_NAME = 'Usuarios';
 const HEADERS = ['date', 'team', 'owner', 'safety', 'attendance', 'base', 'performance', 'quality', 'cost', 'motivation', 'message', 'cause', 'planAccion', 'laborType', 'userKey', 'groupPerformance', 'groupQuality', 'bonificacion'];
 const USER_HEADERS = ['username', 'name', 'passwordHash', 'initialPassword', 'active'];
 const SESSION_TTL_SECONDS = 21600;
+const USER_AUTH_CACHE_KEY = 'user_auth_index_v1';
+const USER_AUTH_CACHE_TTL_SECONDS = 300;
 const USER_NAMES = [
   'Natalia Amariles', 'Erika Arango', 'Valentina Arango', 'Dayana Argumedo', 'Anyelis Avila', 'Daniela Blanco', 'Ivan Bravo', 'Frainz Cambar',
   'Ronald Cardoza', 'Sebastian Carmona', 'Raul Casadiego', 'Diana Ciro', 'Yeinys Contreras', 'Adriana De Avila', 'Yudis Florez', 'Pedro Fuentes', 'Jaiber Galvan', 'Claudia Garcia', 'Luiza Giraldo', 'Carolina Gonzalez', 'Libardo Grisales', 'Mario Hernandez', 'Geraldine Lopez', 'Bernardo Martinez', 'Duner Mendoza', 'Danilson Mendoza', 'Alba Muñoz', 'Fanelis Narvaez', 'Jose Ochoa', 'Sophia Pacheco', 'Jorge Mario Pereira', 'Margara Piedrahita', 'Jesus Quiceno', 'Yurianys Serna', 'Ana Utria', 'Yeisly Valladares'
@@ -13,7 +15,6 @@ function getSheet() {
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);
-  else sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
   return sheet;
 }
 
@@ -22,7 +23,6 @@ function getUsersSheet() {
   let sheet = spreadsheet.getSheetByName(USERS_SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(USERS_SHEET_NAME);
   if (sheet.getLastRow() === 0) sheet.appendRow(USER_HEADERS);
-  else sheet.getRange(1, 1, 1, USER_HEADERS.length).setValues([USER_HEADERS]);
   return sheet;
 }
 
@@ -38,6 +38,7 @@ function setupUsers() {
     return [username, name, hashPassword(password), password, true];
   });
   if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, USER_HEADERS.length).setValues(rows);
+  invalidateUserAuthCache();
   return `Usuarios creados: ${rows.length}. Revisá la hoja ${USERS_SHEET_NAME} para entregar las credenciales iniciales.`;
 }
 
@@ -55,6 +56,7 @@ function resetUserPasswords() {
     return row;
   });
   sheet.getRange(2, 1, updated.length, USER_HEADERS.length).setValues(updated);
+  invalidateUserAuthCache();
   return `Contraseñas actualizadas: ${updated.length}.`;
 }
 
@@ -316,6 +318,7 @@ function changePassword(session, payload) {
   rows[rowIndex][2] = hashPassword(newPassword);
   rows[rowIndex][3] = newPassword;
   sheet.getRange(rowIndex + 2, 1, 1, USER_HEADERS.length).setValues([rows[rowIndex]]);
+  invalidateUserAuthCache();
   return json({ ok: true, message: 'PIN actualizado correctamente.' });
 }
 
@@ -350,14 +353,25 @@ function login(payload) {
 
 function findUser(username, password) {
   if (!username || !/^\d{4}$/.test(String(password).trim())) return null;
-  const sheet = getUsersSheet();
-  if (sheet.getLastRow() < 2) return null;
+  const cache = CacheService.getScriptCache();
+  const cachedUsers = cache.get(USER_AUTH_CACHE_KEY);
+  let users;
+  if (cachedUsers) users = JSON.parse(cachedUsers);
+  else {
+    const sheet = getUsersSheet();
+    users = sheet.getLastRow() < 2 ? [] : sheet.getRange(2, 1, sheet.getLastRow() - 1, USER_HEADERS.length).getValues();
+    cache.put(USER_AUTH_CACHE_KEY, JSON.stringify(users), USER_AUTH_CACHE_TTL_SECONDS);
+  }
   const normalizedUsername = String(username).trim().toLowerCase();
-  const row = sheet.getRange(2, 1, sheet.getLastRow() - 1, USER_HEADERS.length).getValues().find((item) => {
+  const row = users.find((item) => {
     const matchesIdentity = String(item[0]).trim().toLowerCase() === normalizedUsername || normalize(item[1]) === normalize(username);
     return matchesIdentity && item[4] !== false && item[4] !== 'false';
   });
   return row && hashPassword(String(password).trim()) === String(row[2]) ? { role: 'user', username: row[0], name: row[1] } : null;
+}
+
+function invalidateUserAuthCache() {
+  CacheService.getScriptCache().remove(USER_AUTH_CACHE_KEY);
 }
 
 function getSession(token) {

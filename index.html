@@ -380,8 +380,15 @@
     dateInput.value = today.toISOString().slice(0, 10);
     const dateLabel = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-    const getRecords = () => JSON.parse(localStorage.getItem(storageKey) || '[]');
-    const setRecords = (records) => localStorage.setItem(storageKey, JSON.stringify(records));
+    const cacheIdentity = () => `${sessionRole}:${sessionName}`;
+    const getRecords = () => {
+      if (localStorage.getItem(`${storageKey}-identity`) !== cacheIdentity()) return [];
+      return JSON.parse(localStorage.getItem(storageKey) || '[]');
+    };
+    const setRecords = (records) => {
+      localStorage.setItem(storageKey, JSON.stringify(records));
+      localStorage.setItem(`${storageKey}-identity`, cacheIdentity());
+    };
     const setAppAccess = (isAuthenticated) => { accessGate.hidden = isAuthenticated; appShell.hidden = !isAuthenticated; };
     const setEditorState = (session) => {
       const connected = Boolean(apiUrl);
@@ -404,6 +411,8 @@
       return response.json();
     };
     const authenticate = async (username, password, messageElement, formToReset, button) => {
+      const originalButtonText = button.textContent;
+      button.textContent = 'Verificando...';
       messageElement.textContent = '';
       try {
         const result = await postToApi({ action: 'login', username, password });
@@ -417,16 +426,20 @@
         formToReset.reset();
         setAppAccess(true);
         setEditorState({ role: sessionRole, name: sessionName });
-        render(await loadRecords());
+        render(getRecords());
+        loadRecords().then(render);
       } catch (error) {
         messageElement.textContent = error.message;
       } finally {
         button.disabled = false;
+        button.textContent = originalButtonText;
       }
     };
     const loadRecords = async () => {
       if (!apiUrl || !sessionToken) return [];
       try {
+        dataStatus.textContent = 'Actualizando datos...';
+        dataStatus.hidden = false;
         const response = await fetch(`${apiUrl}?action=list&token=${encodeURIComponent(sessionToken)}`);
         const records = await response.json();
         if (!Array.isArray(records)) throw new Error(records.message || 'No se pudieron cargar los registros.');
@@ -442,7 +455,7 @@
           dataStatus.textContent = message;
           dataStatus.hidden = false;
         }
-        return [];
+        return getRecords();
       }
     };
     const saveRecord = async (record) => {
@@ -666,9 +679,9 @@
     const startEdit = (id, records = getRecords()) => { const record = records.find((item) => item.id === id); if (!record) return; editingId = id; Object.entries(record).forEach(([key, value]) => { const field = document.getElementById(key); if (field) field.value = value; }); document.getElementById('submitRecordButton').textContent = 'Guardar cambios'; document.getElementById('cancelEditButton').hidden = false; document.getElementById('formHint').textContent = 'Editando el registro seleccionado.'; form.scrollIntoView({ behavior: 'smooth' }); };
     const resetEdit = () => { editingId = ''; form.reset(); dateInput.value = today.toISOString().slice(0, 10); document.getElementById('submitRecordButton').textContent = 'Publicar registro'; document.getElementById('cancelEditButton').hidden = true; document.getElementById('formHint').textContent = 'Solo tu sesión puede publicar registros.'; };
     const removeRecord = async (id) => { if (!window.confirm('¿Borrar este registro? Esta acción no se puede deshacer.')) return; try { await deleteRecord(id); const records = await loadRecords(); render(records); } catch (error) { loginMessage.textContent = error.message; } };
-    dateFilter.addEventListener('change', () => loadRecords().then(render));
-    weekFilter.addEventListener('change', () => loadRecords().then(render));
-    clearDateFilter.addEventListener('click', () => { dateFilter.value = ''; loadRecords().then(render); });
+    dateFilter.addEventListener('change', () => render(getRecords()));
+    weekFilter.addEventListener('change', () => render(getRecords()));
+    clearDateFilter.addEventListener('click', () => { dateFilter.value = ''; render(getRecords()); });
     viewTabs.forEach((tab) => tab.addEventListener('click', () => { viewTabs.forEach((item) => item.classList.remove('active')); tab.classList.add('active'); }));
     const openLogin = (event) => { event.preventDefault(); if (sessionToken) { logoutButton.click(); return; } if (!apiUrl) { loginMessage.textContent = 'La carga está deshabilitada hasta conectar Google Apps Script.'; } adminGate.hidden = false; document.getElementById('loginUsername').focus(); };
     loginTrigger.addEventListener('click', openLogin);
@@ -691,7 +704,7 @@
     });
     closeLoginButton.addEventListener('click', () => { adminGate.hidden = true; });
     adminGate.addEventListener('click', (event) => { if (event.target === adminGate) adminGate.hidden = true; });
-    loginForm.addEventListener('submit', async (event) => { event.preventDefault(); const button = loginForm.querySelector('button[type="submit"]'); button.disabled = true; loginMessage.textContent = ''; try { const result = await postToApi({ action: 'login', username: document.getElementById('loginUsername').value, password: document.getElementById('loginPassword').value }); if (!result.ok) throw new Error(result.message || 'Usuario o contraseña incorrectos.'); sessionToken = result.token; sessionRole = result.role || 'admin'; sessionName = result.name || 'Administrador'; sessionStorage.setItem(sessionKey, sessionToken); sessionStorage.setItem(`${sessionKey}-role`, sessionRole); sessionStorage.setItem(`${sessionKey}-name`, sessionName); loginForm.reset(); setEditorState({ role: sessionRole, name: sessionName }); const records = await loadRecords(); render(records); } catch (error) { loginMessage.textContent = error.message; } finally { button.disabled = false; } });
+    loginForm.addEventListener('submit', (event) => { event.preventDefault(); const button = loginForm.querySelector('button[type="submit"]'); button.disabled = true; authenticate(document.getElementById('loginUsername').value, document.getElementById('loginPassword').value, loginMessage, loginForm, button); });
     logoutButton.addEventListener('click', () => { sessionToken = ''; sessionRole = ''; sessionName = ''; sessionStorage.removeItem(sessionKey); sessionStorage.removeItem(`${sessionKey}-role`); sessionStorage.removeItem(`${sessionKey}-name`); setEditorState(null); setAppAccess(false); render([]); });
     document.getElementById('cancelEditButton').addEventListener('click', () => resetEdit());
     form.addEventListener('input', updateActionPreview);
@@ -716,7 +729,7 @@
     });
     form.addEventListener('submit', async (event) => { event.preventDefault(); const button = document.getElementById('submitRecordButton'); const record = { ...Object.fromEntries(new FormData(form).entries()), team: groupName, owner: '', laborType: 'group' }; button.disabled = true; button.textContent = editingId ? 'Guardando...' : 'Publicando...'; try { if (editingId) await updateRecord(editingId, record); else await saveRecord(record); resetEdit(); render(); document.getElementById('resumen').scrollIntoView({ behavior: 'smooth' }); } catch (error) { loginMessage.textContent = error.message; } finally { button.disabled = false; if (!editingId) button.textContent = 'Publicar registro'; } });
     renderBulkTable();
-    if (sessionToken && apiUrl) { setAppAccess(true); setEditorState({ role: sessionRole, name: sessionName }); loadRecords().then(render); } else { setAppAccess(false); }
+    if (sessionToken && apiUrl) { setAppAccess(true); setEditorState({ role: sessionRole, name: sessionName }); render(getRecords()); loadRecords().then(render); } else { setAppAccess(false); }
   </script>
 </body>
 </html>
