@@ -660,7 +660,7 @@
       document.getElementById('weeklyResultBody').innerHTML = rows || `<tr><td class="empty" colspan="${showBonus ? 6 : 5}">Todavía no hay resultados para esta semana.</td></tr>`;
       const averagePerformance = averageExcludingZero(weeklyRecords, 'performance');
       const averageQuality = averageExcludingZero(weeklyRecords, 'quality');
-      document.getElementById('weeklyAverage').innerHTML = `<div class="weekly-average-heading">Promedio semanal (sin contar ceros)</div><div class="weekly-average-item">Rendimiento<strong class="weekly-average-value weekly-average-${performanceAverageStatus(averagePerformance)}">${formatPerformanceAverage(averagePerformance)}</strong></div><div class="weekly-average-item">Calidad<strong class="weekly-average-value weekly-average-${qualityAverageStatus(averageQuality)}">${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></div>`;
+      document.getElementById('weeklyAverage').innerHTML = `<div class="weekly-average-heading">Promedio semanal</div><div class="weekly-average-item">Rendimiento<strong class="weekly-average-value weekly-average-${performanceAverageStatus(averagePerformance)}">${formatPerformanceAverage(averagePerformance)}</strong></div><div class="weekly-average-item">Calidad<strong class="weekly-average-value weekly-average-${qualityAverageStatus(averageQuality)}">${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></div>`;
       weeklyResult.hidden = false;
     };
     const populateWeekFilter = (records) => {
