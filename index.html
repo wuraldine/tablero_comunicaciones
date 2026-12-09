@@ -214,6 +214,8 @@
     .weekly-result { margin-top: 18px; }
     .weekly-result table { min-width: 680px; }
     .weekly-result .empty { padding: 25px 20px; }
+    .weekly-average { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 13px 20px; color: #52627d; border-top: 1px solid #e1e6ef; font: 700 13px Arial, sans-serif; }
+    .weekly-average strong { color: #203867; }
     .password-panel { margin-top: 18px; padding: 18px 20px; border: 1px solid #dbe2ee; border-radius: 10px; background: #fff; }
     .password-panel h3 { margin: 0 0 12px; color: var(--navy); font: 700 15px Arial, sans-serif; }
     .password-grid { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end; }
@@ -293,7 +295,7 @@
         </div>
       </section>
       <section class="motivation" aria-live="polite"><div class="motivation-mark">❤️</div><div><div class="motivation-label">Frase del día</div><p class="motivation-text" id="motivationDisplay">Cada jornada es una nueva oportunidad para cosechar buenos resultados.</p></div></section>
-      <section class="feedback-panel" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th id="weeklyBonusHeader" hidden>Bonificación semanal</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div></div></section>
+      <section class="feedback-panel" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th id="weeklyBonusHeader" hidden>Bonificación semanal</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div><div class="weekly-average" id="weeklyAverage" aria-live="polite"></div></div></section>
       <section class="password-panel" id="passwordPanel" hidden><h3>Modificar mi PIN</h3><form id="passwordForm"><div class="password-grid"><label>PIN actual<input id="currentPassword" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label><label>Nuevo PIN<input id="newPassword" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label><label>Confirmar PIN<input id="passwordConfirmation" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label><button class="primary" type="submit">Guardar PIN</button></div><p class="password-message" id="passwordMessage" role="status"></p></form></section>
 
       <div class="content-grid admin-only">
@@ -572,6 +574,10 @@
       const values = records.filter(includeRecord).map((record) => numeric(record[field])).filter(Number.isFinite);
       return values.length ? values.reduce((total, value) => total + value, 0) / values.length : NaN;
     };
+    const averageExcludingZero = (records, field) => {
+      const values = records.map((record) => numeric(record[field])).filter((value) => Number.isFinite(value) && value !== 0);
+      return values.length ? values.reduce((total, value) => total + value, 0) / values.length : NaN;
+    };
     const averageAgainstBase = (records, field) => {
       if (!records.length) return NaN;
       const total = records.reduce((sum, record) => sum + (Number.isFinite(numeric(record[field])) ? numeric(record[field]) : 0), 0);
@@ -644,6 +650,10 @@
       document.getElementById('weeklyBonusHeader').hidden = !showBonus;
       const rows = weeklyRecords.map((record) => `<tr><td><strong>${dateWithWeekday(record.date)}</strong></td><td>${record.performance || '—'}</td><td>${percentage(record.quality)}</td><td>${percentage(record.attendance)}</td>${showBonus ? `<td>${numeric(record.bonificacion) > 0 ? record.bonificacion : '—'}</td>` : ''}<td>${record.message || 'Sin observaciones'}</td></tr>`).join('');
       document.getElementById('weeklyResultBody').innerHTML = rows || `<tr><td class="empty" colspan="${showBonus ? 6 : 5}">Todavía no hay resultados para esta semana.</td></tr>`;
+      const averagePerformance = averageExcludingZero(weeklyRecords, 'performance');
+      const averageQuality = averageExcludingZero(weeklyRecords, 'quality');
+      const formatAverage = (value) => Number.isFinite(value) ? new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(value) : '—';
+      document.getElementById('weeklyAverage').innerHTML = `<span>Promedio de la semana (sin contar ceros)</span><span>Rendimiento: <strong>${formatAverage(averagePerformance)}</strong></span><span>Calidad: <strong>${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></span>`;
       weeklyResult.hidden = false;
     };
     const populateWeekFilter = (records) => {
