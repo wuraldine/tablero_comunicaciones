@@ -314,7 +314,7 @@
               <label>Rendimiento grupal<input id="groupPerformance" name="groupPerformance" type="number" min="0" step="0.01" placeholder="Ej. 1600" required></label>
               <label>Calidad grupal<input id="groupQuality" name="groupQuality" type="number" min="0" max="100" step="0.01" placeholder="Ej. 92" required></label>
               <label>Costos<input id="cost" name="cost" type="number" min="0" max="100" step="0.01" placeholder="Ej. 100" required><span class="field-hint">Ingresá solo el número. Se mostrará como %.</span></label>
-              <label class="full">Frase motivadora<textarea id="motivation" name="motivation" placeholder="Ej. Juntos hacemos que cada jornada cuente." required></textarea></label>
+              <label class="full">Frase motivadora<textarea id="motivation" name="motivation" placeholder="Ej. Juntos hacemos que cada jornada cuente." required></textarea><span class="field-hint">Se sugiere una frase para la fecha seleccionada; podés editarla.</span></label>
               <label class="full">Hallazgo / mensaje del día<textarea id="message" name="message" placeholder="¿Qué necesitamos conversar con el grupo?"></textarea></label>
               <label class="full">¿Por qué ocurrió la falencia?<textarea id="cause" name="cause" placeholder="Describí la causa principal: falta de personal, demora, error de proceso, etc."></textarea><span class="field-hint">El sistema usará esta explicación junto con los indicadores para sugerir acciones.</span></label>
             </div>
@@ -379,6 +379,33 @@
     const formatDate = (value) => { const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value); return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }).format(parsedDate); };
     dateInput.value = today.toISOString().slice(0, 10);
     const dateLabel = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const motivationInput = document.getElementById('motivation');
+    const dailyMotivationPhrases = [
+      'Cada jornada es una nueva oportunidad para crecer juntos.',
+      'El esfuerzo de hoy construye los resultados de mañana.',
+      'Con compromiso y trabajo en equipo, cada meta está más cerca.',
+      'Los pequeños avances de cada día nos llevan lejos.',
+      'Cuando trabajamos unidos, los desafíos se convierten en logros.',
+      'La constancia transforma el esfuerzo en resultados.',
+      'Cada aporte cuenta: juntos hacemos la diferencia.',
+      'Una actitud positiva abre camino a grandes resultados.',
+      'Aprender de cada jornada nos fortalece como equipo.',
+      'El éxito se cosecha con dedicación, respeto y colaboración.',
+      'Hoy es una nueva oportunidad para dar lo mejor.',
+      'Los grandes logros nacen de la unión y el compromiso diario.'
+    ];
+    let suggestedMotivation = '';
+    const motivationForDate = (value) => {
+      let hash = 7;
+      for (const character of value) hash = (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0;
+      return dailyMotivationPhrases[hash % dailyMotivationPhrases.length];
+    };
+    const suggestDailyMotivation = () => {
+      if (!motivationInput.value.trim() || motivationInput.value === suggestedMotivation) {
+        suggestedMotivation = motivationForDate(dateInput.value || today.toISOString().slice(0, 10));
+        motivationInput.value = suggestedMotivation;
+      }
+    };
 
     const cacheIdentity = () => `${sessionRole}:${sessionName}`;
     const getRecords = () => {
@@ -400,6 +427,7 @@
       passwordPanel.hidden = !isAuthenticated || isAdmin;
       document.getElementById('feedbackText').hidden = !isAdmin;
       form.hidden = !isAdmin;
+      if (isAdmin) suggestDailyMotivation();
       loginForm.hidden = !connected || isAuthenticated;
       if (!connected) loginMessage.textContent = 'La carga está deshabilitada hasta conectar Google Apps Script.';
       document.getElementById('accessLabel').textContent = isAdmin ? 'Sesión administradora' : isAuthenticated ? `Sesión de ${session.name}` : 'Acceso privado';
@@ -676,8 +704,8 @@
       document.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => startEdit(button.dataset.edit, sortedHistoryRecords)));
       document.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => removeRecord(button.dataset.delete)));
     };
-    const startEdit = (id, records = getRecords()) => { const record = records.find((item) => item.id === id); if (!record) return; editingId = id; Object.entries(record).forEach(([key, value]) => { const field = document.getElementById(key); if (field) field.value = value; }); document.getElementById('submitRecordButton').textContent = 'Guardar cambios'; document.getElementById('cancelEditButton').hidden = false; document.getElementById('formHint').textContent = 'Editando el registro seleccionado.'; form.scrollIntoView({ behavior: 'smooth' }); };
-    const resetEdit = () => { editingId = ''; form.reset(); dateInput.value = today.toISOString().slice(0, 10); document.getElementById('submitRecordButton').textContent = 'Publicar registro'; document.getElementById('cancelEditButton').hidden = true; document.getElementById('formHint').textContent = 'Solo tu sesión puede publicar registros.'; };
+    const startEdit = (id, records = getRecords()) => { const record = records.find((item) => item.id === id); if (!record) return; editingId = id; suggestedMotivation = ''; Object.entries(record).forEach(([key, value]) => { const field = document.getElementById(key); if (field) field.value = value; }); document.getElementById('submitRecordButton').textContent = 'Guardar cambios'; document.getElementById('cancelEditButton').hidden = false; document.getElementById('formHint').textContent = 'Editando el registro seleccionado.'; form.scrollIntoView({ behavior: 'smooth' }); };
+    const resetEdit = () => { editingId = ''; form.reset(); dateInput.value = today.toISOString().slice(0, 10); suggestDailyMotivation(); document.getElementById('submitRecordButton').textContent = 'Publicar registro'; document.getElementById('cancelEditButton').hidden = true; document.getElementById('formHint').textContent = 'Solo tu sesión puede publicar registros.'; };
     const removeRecord = async (id) => { if (!window.confirm('¿Borrar este registro? Esta acción no se puede deshacer.')) return; try { await deleteRecord(id); const records = await loadRecords(); render(records); } catch (error) { loginMessage.textContent = error.message; } };
     dateFilter.addEventListener('change', () => render(getRecords()));
     weekFilter.addEventListener('change', () => render(getRecords()));
@@ -707,6 +735,7 @@
     loginForm.addEventListener('submit', (event) => { event.preventDefault(); const button = loginForm.querySelector('button[type="submit"]'); button.disabled = true; authenticate(document.getElementById('loginUsername').value, document.getElementById('loginPassword').value, loginMessage, loginForm, button); });
     logoutButton.addEventListener('click', () => { sessionToken = ''; sessionRole = ''; sessionName = ''; sessionStorage.removeItem(sessionKey); sessionStorage.removeItem(`${sessionKey}-role`); sessionStorage.removeItem(`${sessionKey}-name`); setEditorState(null); setAppAccess(false); render([]); });
     document.getElementById('cancelEditButton').addEventListener('click', () => resetEdit());
+    dateInput.addEventListener('change', suggestDailyMotivation);
     form.addEventListener('input', updateActionPreview);
     document.getElementById('bulkTableBody').addEventListener('input', (event) => { if (event.target.matches('[data-field="attendanceHours"]')) updateAttendancePercent(event.target.closest('[data-bulk-row]')); });
     document.getElementById('bulkDate').addEventListener('change', updateShiftHours);
