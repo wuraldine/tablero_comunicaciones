@@ -303,7 +303,7 @@
         </div>
       </section>
       <section class="motivation" aria-live="polite"><div class="motivation-mark">❤️</div><div><div class="motivation-label">Frase del día</div><p class="motivation-text" id="motivationDisplay">Cada jornada es una nueva oportunidad para cosechar buenos resultados.</p></div></section>
-      <section class="feedback-panel user-view-panel" id="userResultView" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="weekly-average" id="weeklyAverage" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th id="weeklyBonusHeader" hidden>Bonificación del registro</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div></div></section>
+      <section class="feedback-panel user-view-panel" id="userResultView" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="weekly-average" id="weeklyAverage" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div></div></section>
       <section class="panel history user-only user-view-panel" id="myBonuses" aria-labelledby="myBonusesTitle" hidden>
         <div class="panel-head"><h3 id="myBonusesTitle">Mis bonificaciones</h3><span>Consulta semanal</span></div>
         <p class="plan-copy">Aquí podés consultar las bonificaciones que te asignaron, organizadas por semana.</p>
@@ -733,10 +733,8 @@
       if (sessionRole !== 'user') return;
       const selectedWeek = weekFilter.value;
       const weeklyRecords = records.filter((record) => record.laborType === 'productive' && record.date && weekInfo(record.date).key === selectedWeek).sort((first, second) => second.date.localeCompare(first.date));
-      const showBonus = weeklyRecords.some((record) => numeric(record.bonificacion) > 0);
-      document.getElementById('weeklyBonusHeader').hidden = !showBonus;
-      const rows = weeklyRecords.map((record) => `<tr><td><strong>${dateWithWeekday(record.date)}</strong></td><td>${record.performance || '—'}</td><td>${percentage(record.quality)}</td><td>${percentage(record.attendance)}</td>${showBonus ? `<td>${numeric(record.bonificacion) > 0 ? record.bonificacion : '—'}</td>` : ''}<td>${record.message || 'Sin observaciones'}</td></tr>`).join('');
-      document.getElementById('weeklyResultBody').innerHTML = rows || `<tr><td class="empty" colspan="${showBonus ? 6 : 5}">Todavía no hay resultados para esta semana.</td></tr>`;
+      const rows = weeklyRecords.map((record) => `<tr><td><strong>${dateWithWeekday(record.date)}</strong></td><td>${record.performance || '—'}</td><td>${percentage(record.quality)}</td><td>${percentage(record.attendance)}</td><td>${record.message || 'Sin observaciones'}</td></tr>`).join('');
+      document.getElementById('weeklyResultBody').innerHTML = rows || '<tr><td class="empty" colspan="5">Todavía no hay resultados para esta semana.</td></tr>';
       const averagePerformance = averageExcludingZero(weeklyRecords, 'performance');
       const averageQuality = averageExcludingZero(weeklyRecords, 'quality');
       document.getElementById('weeklyAverage').innerHTML = `<div class="weekly-average-heading">Promedio semanal</div><div class="weekly-average-item">Rendimiento<strong class="weekly-average-value weekly-average-${performanceAverageStatus(averagePerformance)}">${formatPerformanceAverage(averagePerformance)}</strong></div><div class="weekly-average-item">Calidad<strong class="weekly-average-value weekly-average-${qualityAverageStatus(averageQuality)}">${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></div>`;
