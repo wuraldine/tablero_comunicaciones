@@ -116,7 +116,7 @@
       .bulk-table td:nth-child(1)::before { content: 'Persona'; display: block; margin-bottom: 3px; }
       .bulk-table td:nth-child(2)::before { content: 'Rendimiento'; }
       .bulk-table td:nth-child(3)::before { content: 'Calidad'; }
-      .bulk-table td:nth-child(4)::before { content: 'Bonificación semanal'; }
+      .bulk-table td:nth-child(4)::before { content: 'Bonificación del registro'; }
       .bulk-table td:nth-child(5)::before { content: 'Horas trabajadas'; }
       .bulk-table td:nth-child(6)::before { content: 'Presentismo automático'; }
       .bulk-table td:nth-child(7)::before { content: 'Observaciones'; }
@@ -190,7 +190,8 @@
     .date-filter { display: flex; align-items: center; gap: 8px; margin: 0; color: #cbd6ea; font: 11px Arial, sans-serif; }
     .date-filter > span { display: inline; color: #cbd6ea; font: 700 10px Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
     .date-filter input, .date-filter select { width: 145px; padding: 9px 10px; border: 0; border-radius: 7px; color: #203867; background: #fff; font: 13px Arial, sans-serif; }
-    .view-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-bottom: 18px; padding: 4px; background: #e3e8f2; border-radius: 11px; }
+    .view-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin-bottom: 18px; padding: 4px; background: #e3e8f2; border-radius: 11px; }
+    .view-tabs.user-only { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .view-tabs a { padding: 11px 8px; color: #52627d; text-align: center; text-decoration: none; font: 700 13px Arial, sans-serif; border-radius: 8px; }
     .view-tabs a:hover, .view-tabs a.active { color: #fff; background: #203867; }
     .section-heading { margin: 24px 0 12px; }
@@ -215,6 +216,7 @@
     .weekly-result table { min-width: 680px; }
     .weekly-result .empty { padding: 25px 20px; }
     .weekly-average { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-bottom: 14px; padding: 17px 20px; border: 1px solid #dbe2ee; border-radius: 10px; background: #fff; }
+    .bonus-copy { padding: 0 0 12px; }
     .weekly-average-heading { grid-column: 1 / -1; color: #52627d; font: 700 12px Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
     .weekly-average-item { display: grid; gap: 5px; color: #52627d; font: 700 13px Arial, sans-serif; }
     .weekly-average-value { font: 700 clamp(25px, 3vw, 36px) Arial, sans-serif; }
@@ -286,7 +288,8 @@
       <header class="topline" id="resumen">
         <div><div class="eyebrow">Grupo de cosecha de Nay</div><h1>Rendimiento grupal</h1><p class="subtitle">Resultados diarios de rendimiento y calidad</p><p class="data-status" id="dataStatus" hidden></p><div class="top-actions"><button class="refresh-action" id="refreshButton" type="button">Actualizar</button><a class="top-action" id="loginTrigger" href="#carga">Iniciar sesión</a></div></div>
       </header>
-      <nav class="view-tabs admin-only" aria-label="Vistas del tablero"><a class="active" href="#metrics-title">Rendimiento</a><a href="#metrics-title">Calidad</a><a href="#history-title">Historial</a><a href="#feedbackTitle">Mi resultado</a></nav>
+      <nav class="view-tabs admin-only" aria-label="Vistas del tablero"><a class="active" href="#metrics-title">Rendimiento</a><a href="#metrics-title">Calidad</a><a href="#history-title">Historial</a><a href="#feedbackTitle">Mi resultado</a><a href="#bonificaciones">Bonificaciones</a></nav>
+      <nav class="view-tabs user-only" aria-label="Vistas personales" hidden><a class="active" href="#userResultView" data-user-view="userResultView">Mi resultado</a><a href="#myBonuses" data-user-view="myBonuses">Bonificaciones</a></nav>
 
       <section aria-labelledby="metrics-title">
           <div class="section-heading"><div class="section-title-block"><h2 id="metrics-title">Consolidado grupal</h2><span class="last-update" id="lastUpdateLabel">Sin actualizaciones</span></div><div class="section-heading-tools"><span class="section-note">Filtros compartidos</span><label class="shared-week-filter"><span>Semana</span><select id="weekFilter" aria-label="Filtrar tablero por semana"></select></label><div class="date-box"><span>Jornada seleccionada</span><strong id="todayLabel">Último día</strong><label class="date-filter"><span>Día</span><select id="dateFilter" aria-label="Filtrar tablero por día"></select></label><button class="clear-filter" id="clearDateFilter" type="button">Ver todas las fechas</button></div></div></div>
@@ -300,7 +303,12 @@
         </div>
       </section>
       <section class="motivation" aria-live="polite"><div class="motivation-mark">❤️</div><div><div class="motivation-label">Frase del día</div><p class="motivation-text" id="motivationDisplay">Cada jornada es una nueva oportunidad para cosechar buenos resultados.</p></div></section>
-      <section class="feedback-panel" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="weekly-average" id="weeklyAverage" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th id="weeklyBonusHeader" hidden>Bonificación semanal</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div></div></section>
+      <section class="feedback-panel user-view-panel" id="userResultView" aria-live="polite"><div class="feedback-label">Resultado individual</div><h2 id="feedbackTitle">Iniciá sesión para consultar tu resultado</h2><p id="feedbackText">Tu rendimiento y calidad aparecerán aquí después de iniciar sesión.</p><div class="weekly-result" id="weeklyResult" hidden><div class="weekly-average" id="weeklyAverage" aria-live="polite"></div><div class="table-wrap"><table><thead><tr><th>Fecha y día</th><th>Rendimiento</th><th>Calidad</th><th>Presentismo</th><th id="weeklyBonusHeader" hidden>Bonificación del registro</th><th>Observaciones</th></tr></thead><tbody id="weeklyResultBody"></tbody></table></div></div></section>
+      <section class="panel history user-only user-view-panel" id="myBonuses" aria-labelledby="myBonusesTitle" hidden>
+        <div class="panel-head"><h3 id="myBonusesTitle">Mis bonificaciones</h3><span>Consulta semanal</span></div>
+        <p class="plan-copy">Aquí podés consultar las bonificaciones que te asignaron, organizadas por semana.</p>
+        <div class="table-wrap"><table><thead><tr><th>Semana</th><th>Bonificación</th></tr></thead><tbody id="employeeBonusesBody"><tr><td class="empty" colspan="2">Todavía no hay bonificaciones cargadas.</td></tr></tbody></table></div>
+      </section>
       <section class="password-panel" id="passwordPanel" hidden><h3>Modificar mi PIN</h3><form id="passwordForm"><div class="password-grid"><label>PIN actual<input id="currentPassword" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label><label>Nuevo PIN<input id="newPassword" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label><label>Confirmar PIN<input id="passwordConfirmation" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label><button class="primary" type="submit">Guardar PIN</button></div><p class="password-message" id="passwordMessage" role="status"></p></form></section>
 
       <div class="content-grid admin-only">
@@ -330,7 +338,7 @@
               <h4>Carga masiva de información grupal</h4>
               <p>Elegí una fecha. La jornada esperada se calcula automáticamente según el día; solo modifica las horas reales de quienes no cumplieron. Las 4 filas de otras labores cuentan para presentismo, pero no para rendimiento ni calidad.</p>
               <div class="bulk-settings"><label>Fecha de carga<input id="bulkDate" type="date" required></label><label>Jornada esperada<input id="shiftHours" type="text" value="6,25 horas" readonly aria-readonly="true"></label></div>
-              <div class="bulk-table-wrap"><table class="bulk-table"><thead><tr><th>Persona</th><th>Rendimiento</th><th>Calidad %</th><th>Bonificación semanal</th><th>Horas trabajadas</th><th>Presentismo % automático</th><th>Observaciones</th></tr></thead><tbody id="bulkTableBody"></tbody></table></div>
+              <div class="bulk-table-wrap"><table class="bulk-table"><thead><tr><th>Persona</th><th>Rendimiento</th><th>Calidad %</th><th>Bonificación del registro</th><th>Horas trabajadas</th><th>Presentismo % automático</th><th>Observaciones</th></tr></thead><tbody id="bulkTableBody"></tbody></table></div>
               <div class="bulk-actions"><button class="secondary" id="bulkUploadButton" type="button">Subir tabla</button><span class="hint" id="bulkUploadMessage"></span></div>
             </div>
             <div class="form-actions"><span class="hint" id="formHint">Solo tu sesión puede publicar registros.</span><div><button class="secondary" id="cancelEditButton" type="button" hidden>Cancelar edición</button> <button class="secondary" id="logoutButton" type="button">Cerrar sesión</button> <button class="primary" id="submitRecordButton" type="submit">Publicar registro</button></div></div>
@@ -347,6 +355,15 @@
       <section class="panel history admin-only" aria-labelledby="history-title">
         <div class="panel-head"><h3 id="history-title">Historial de comunicaciones</h3><div class="history-filter"><span id="recordCount">0 registros</span></div></div>
         <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Equipo</th><th>Referente</th><th>Rendimiento</th><th>Calidad</th><th>Estado</th><th>Gestión</th></tr></thead><tbody id="historyBody"><tr><td class="empty" colspan="7">Todavía no hay registros. Cargá la primera comunicación del día.</td></tr></tbody></table></div>
+      </section>
+      <section class="panel history admin-only" id="bonificaciones" aria-labelledby="bonificaciones-title">
+        <div class="panel-head"><h3 id="bonificaciones-title">Bonificaciones semanales</h3><span>Una bonificación por persona y semana</span></div>
+        <div class="entry-form">
+          <label class="user-week-filter">Semana<select id="bonusWeekFilter" aria-label="Semana de las bonificaciones"></select></label>
+          <p class="plan-copy bonus-copy">Ingresá el importe correspondiente a cada persona. Dejá el campo vacío si no tiene bonificación; al guardar, la semana completa queda actualizada.</p>
+          <div class="table-wrap"><table><thead><tr><th>Persona</th><th>Bonificación</th></tr></thead><tbody id="weeklyBonusBody"></tbody></table></div>
+          <div class="bulk-actions"><button class="primary" id="saveWeeklyBonuses" type="button">Guardar bonificaciones</button><span class="hint" id="weeklyBonusMessage" role="status"></span></div>
+        </div>
       </section>
     </main>
   </div>
@@ -378,11 +395,18 @@
     let sessionRole = sessionStorage.getItem(`${sessionKey}-role`) || '';
     let sessionName = sessionStorage.getItem(`${sessionKey}-name`) || '';
     let editingId = '';
+    let weeklyBonuses = [];
     const dateInput = document.getElementById('date');
     const dateFilter = document.getElementById('dateFilter');
     const clearDateFilter = document.getElementById('clearDateFilter');
     const weekFilter = document.getElementById('weekFilter');
-    const viewTabs = document.querySelectorAll('.view-tabs a');
+    const bonusWeekFilter = document.getElementById('bonusWeekFilter');
+    const weeklyBonusBody = document.getElementById('weeklyBonusBody');
+    const weeklyBonusMessage = document.getElementById('weeklyBonusMessage');
+    const viewTabs = document.querySelectorAll('.view-tabs.admin-only a');
+    const userViewTabs = document.querySelectorAll('.view-tabs.user-only a');
+    const userViewPanels = document.querySelectorAll('.user-view-panel');
+    const employeeBonusesBody = document.getElementById('employeeBonusesBody');
     const today = new Date();
     const formatDate = (value) => { const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value); return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }).format(parsedDate); };
     dateInput.value = today.toISOString().slice(0, 10);
@@ -408,11 +432,55 @@
       for (const character of value) hash = (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0;
       return dailyMotivationPhrases[hash % dailyMotivationPhrases.length];
     };
+    const loadWeeklyBonuses = async () => {
+      if (!apiUrl || !sessionToken) return;
+      const response = await fetch(`${apiUrl}?action=weeklyBonuses&token=${encodeURIComponent(sessionToken)}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`El servidor respondió con error ${response.status}.`);
+      const bonuses = await response.json();
+      if (!Array.isArray(bonuses)) throw new Error(bonuses.message || 'No se pudieron cargar las bonificaciones.');
+      weeklyBonuses = bonuses;
+      renderWeeklyBonusTable(true);
+      renderEmployeeBonuses();
+      renderWeeklyResult(getRecords());
+    };
     const suggestDailyMotivation = () => {
       if (!motivationInput.value.trim() || motivationInput.value === suggestedMotivation) {
         suggestedMotivation = motivationForDate(dateInput.value || today.toISOString().slice(0, 10));
         motivationInput.value = suggestedMotivation;
       }
+    };
+    let renderedBonusWeekKey = '';
+    const renderWeeklyBonusTable = (force = false) => {
+      if (!weeklyBonusBody) return;
+      const weekKey = bonusWeekFilter.value || weekFilter.value;
+      if (!force && weekKey === renderedBonusWeekKey) return;
+      renderedBonusWeekKey = weekKey;
+      const amounts = new Map(weeklyBonuses.filter((bonus) => bonus.weekKey === weekKey).map((bonus) => [normalizeClient(bonus.owner), bonus.amount]));
+      weeklyBonusBody.innerHTML = collaboratorNames.map((name) => `<tr><td><strong>${name}</strong></td><td><input data-weekly-bonus="${name}" type="number" min="0" step="0.01" value="${amounts.get(normalizeClient(name)) ?? ''}" aria-label="Bonificación semanal para ${name}"></td></tr>`).join('');
+    };
+    const renderEmployeeBonuses = () => {
+      const entries = weeklyBonuses
+        .filter((bonus) => String(bonus.amount).trim() !== '' && Number.isFinite(numeric(bonus.amount)))
+        .sort((first, second) => second.weekKey.localeCompare(first.weekKey));
+      employeeBonusesBody.innerHTML = entries.length
+        ? entries.map((bonus) => {
+          const [year, number] = bonus.weekKey.split('-');
+          const amount = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(numeric(bonus.amount));
+          return `<tr><td><strong>Semana ${Number(number)} (${year})</strong></td><td>${amount}</td></tr>`;
+        }).join('')
+        : '<tr><td class="empty" colspan="2">Todavía no hay bonificaciones cargadas.</td></tr>';
+    };
+    const saveWeeklyBonusEntries = async () => {
+      const weekKey = bonusWeekFilter.value;
+      if (!weekKey) throw new Error('Elegí la semana de las bonificaciones.');
+      const bonuses = [...weeklyBonusBody.querySelectorAll('[data-weekly-bonus]')].map((input) => ({
+        owner: input.dataset.weeklyBonus,
+        amount: input.value.trim()
+      }));
+      const result = await postToApi({ action: 'saveWeeklyBonuses', token: sessionToken, weekKey, bonuses });
+      if (!result.ok) throw new Error(result.message || 'No se pudieron guardar las bonificaciones.');
+      await loadWeeklyBonuses();
+      weeklyBonusMessage.textContent = `Bonificaciones guardadas para ${bonusWeekFilter.selectedOptions[0].textContent}.`;
     };
 
     const cacheIdentity = () => `${sessionRole}:${sessionName}`;
@@ -431,6 +499,8 @@
       const isAdmin = isAuthenticated && session.role === 'admin';
       if (isAuthenticated) adminGate.hidden = true;
       document.querySelectorAll('.admin-only').forEach((element) => { element.hidden = !isAdmin; });
+      document.querySelectorAll('.user-only').forEach((element) => { element.hidden = !isAuthenticated || isAdmin; });
+      activateUserView('userResultView');
       document.getElementById('weeklyResult').hidden = !isAuthenticated || isAdmin;
       passwordPanel.hidden = !isAuthenticated || isAdmin;
       document.getElementById('feedbackText').hidden = !isAdmin;
@@ -440,6 +510,14 @@
       if (!connected) loginMessage.textContent = 'La carga está deshabilitada hasta conectar Google Apps Script.';
       document.getElementById('accessLabel').textContent = isAdmin ? 'Sesión administradora' : isAuthenticated ? `Sesión de ${session.name}` : 'Acceso privado';
       loginTrigger.textContent = isAuthenticated ? 'Cerrar sesión' : 'Iniciar sesión';
+    };
+    const activateUserView = (viewId) => {
+      userViewTabs.forEach((tab) => {
+        const isActive = tab.dataset.userView === viewId;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-current', isActive ? 'page' : 'false');
+      });
+      userViewPanels.forEach((panel) => { panel.hidden = panel.id !== viewId; });
     };
     const postToApi = async (payload) => {
       const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
@@ -464,6 +542,7 @@
         setEditorState({ role: sessionRole, name: sessionName });
         render(getRecords());
         loadRecords().then(render);
+        loadWeeklyBonuses().catch((error) => { dataStatus.textContent = error.message; dataStatus.hidden = false; });
       } catch (error) {
         messageElement.textContent = error.message;
       } finally {
@@ -647,7 +726,7 @@
       document.getElementById('feedbackText').textContent = record.message ? `${feedbackFor(record)} Observación: ${record.message}` : feedbackFor(record);
     };
     const weekInfo = (value) => { const date = new Date(`${value}T12:00:00`); const start = new Date(date); start.setDate(date.getDate() - date.getDay()); const end = new Date(start); end.setDate(start.getDate() + 6); const firstSunday = new Date(start.getFullYear(), 0, 1); firstSunday.setDate(firstSunday.getDate() - firstSunday.getDay()); const number = Math.floor((start - firstSunday) / 604800000) + 1; const key = `${start.getFullYear()}-${String(number).padStart(2, '0')}`; return { key, number, start, end }; };
-    const weekLabel = ({ number }) => `Semana ${number}`;
+    const weekLabel = ({ number, start }) => `Semana ${number} (${start.getFullYear()})`;
     const inputDateValue = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const dateWithWeekday = (value) => new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
     const renderWeeklyResult = (records) => {
@@ -661,7 +740,9 @@
       document.getElementById('weeklyResultBody').innerHTML = rows || `<tr><td class="empty" colspan="${showBonus ? 6 : 5}">Todavía no hay resultados para esta semana.</td></tr>`;
       const averagePerformance = averageExcludingZero(weeklyRecords, 'performance');
       const averageQuality = averageExcludingZero(weeklyRecords, 'quality');
-      document.getElementById('weeklyAverage').innerHTML = `<div class="weekly-average-heading">Promedio semanal</div><div class="weekly-average-item">Rendimiento<strong class="weekly-average-value weekly-average-${performanceAverageStatus(averagePerformance)}">${formatPerformanceAverage(averagePerformance)}</strong></div><div class="weekly-average-item">Calidad<strong class="weekly-average-value weekly-average-${qualityAverageStatus(averageQuality)}">${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></div>`;
+      const weeklyBonus = weeklyBonuses.find((bonus) => bonus.weekKey === selectedWeek);
+      const weeklyBonusAmount = weeklyBonus && Number.isFinite(numeric(weeklyBonus.amount)) ? new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(numeric(weeklyBonus.amount)) : '—';
+      document.getElementById('weeklyAverage').innerHTML = `<div class="weekly-average-heading">Resumen semanal</div><div class="weekly-average-item">Rendimiento<strong class="weekly-average-value weekly-average-${performanceAverageStatus(averagePerformance)}">${formatPerformanceAverage(averagePerformance)}</strong></div><div class="weekly-average-item">Calidad<strong class="weekly-average-value weekly-average-${qualityAverageStatus(averageQuality)}">${Number.isFinite(averageQuality) ? percentage(averageQuality) : '—'}</strong></div><div class="weekly-average-item">Bonificación semanal<strong class="weekly-average-value weekly-average-neutral">${weeklyBonusAmount}</strong></div>`;
       weeklyResult.hidden = false;
     };
     const populateWeekFilter = (records) => {
@@ -672,6 +753,17 @@
       const selected = weekFilter.value || current.key;
       weekFilter.innerHTML = [...weeks.values()].sort((a, b) => b.start - a.start).map((info) => `<option value="${info.key}">${weekLabel(info)}</option>`).join('');
       weekFilter.value = weeks.has(selected) ? selected : current.key;
+      const bonusWeeks = new Map(weeks);
+      for (let offset = -52; offset <= 12; offset += 1) {
+        const weekStart = new Date(current.start);
+        weekStart.setDate(weekStart.getDate() + offset * 7);
+        const info = weekInfo(inputDateValue(weekStart));
+        bonusWeeks.set(info.key, info);
+      }
+      const bonusSelected = bonusWeekFilter.value || weekFilter.value;
+      bonusWeekFilter.innerHTML = [...bonusWeeks.values()].sort((a, b) => b.start - a.start).map((info) => `<option value="${info.key}">${weekLabel(info)}</option>`).join('');
+      bonusWeekFilter.value = bonusWeeks.has(bonusSelected) ? bonusSelected : current.key;
+      renderWeeklyBonusTable();
       const selectedInfo = weeks.get(weekFilter.value);
       if (selectedInfo) {
         const selectedDay = dateFilter.value;
@@ -729,6 +821,23 @@
     weekFilter.addEventListener('change', () => render(getRecords()));
     clearDateFilter.addEventListener('click', () => { dateFilter.value = ''; render(getRecords()); });
     viewTabs.forEach((tab) => tab.addEventListener('click', () => { viewTabs.forEach((item) => item.classList.remove('active')); tab.classList.add('active'); }));
+    userViewTabs.forEach((tab) => tab.addEventListener('click', (event) => {
+      event.preventDefault();
+      activateUserView(tab.dataset.userView);
+    }));
+    bonusWeekFilter.addEventListener('change', () => renderWeeklyBonusTable(true));
+    document.getElementById('saveWeeklyBonuses').addEventListener('click', async () => {
+      const button = document.getElementById('saveWeeklyBonuses');
+      button.disabled = true;
+      weeklyBonusMessage.textContent = '';
+      try {
+        await saveWeeklyBonusEntries();
+      } catch (error) {
+        weeklyBonusMessage.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
     const openLogin = (event) => { event.preventDefault(); if (sessionToken) { logoutButton.click(); return; } if (!apiUrl) { loginMessage.textContent = 'La carga está deshabilitada hasta conectar Google Apps Script.'; } adminGate.hidden = false; document.getElementById('loginUsername').focus(); };
     loginTrigger.addEventListener('click', openLogin);
     refreshButton.addEventListener('click', async () => {
@@ -736,6 +845,10 @@
       refreshButton.textContent = 'Actualizando...';
       try {
         render(await loadRecords());
+        await loadWeeklyBonuses();
+      } catch (error) {
+        dataStatus.textContent = error.message;
+        dataStatus.hidden = false;
       } finally {
         refreshButton.disabled = false;
         refreshButton.textContent = 'Actualizar';
@@ -761,7 +874,7 @@
     closeLoginButton.addEventListener('click', () => { adminGate.hidden = true; });
     adminGate.addEventListener('click', (event) => { if (event.target === adminGate) adminGate.hidden = true; });
     loginForm.addEventListener('submit', (event) => { event.preventDefault(); const button = loginForm.querySelector('button[type="submit"]'); button.disabled = true; authenticate(document.getElementById('loginUsername').value, document.getElementById('loginPassword').value, loginMessage, loginForm, button); });
-    logoutButton.addEventListener('click', () => { sessionToken = ''; sessionRole = ''; sessionName = ''; sessionStorage.removeItem(sessionKey); sessionStorage.removeItem(`${sessionKey}-role`); sessionStorage.removeItem(`${sessionKey}-name`); setEditorState(null); setAppAccess(false); render([]); });
+    logoutButton.addEventListener('click', () => { sessionToken = ''; sessionRole = ''; sessionName = ''; weeklyBonuses = []; renderedBonusWeekKey = ''; sessionStorage.removeItem(sessionKey); sessionStorage.removeItem(`${sessionKey}-role`); sessionStorage.removeItem(`${sessionKey}-name`); setEditorState(null); setAppAccess(false); render([]); });
     document.getElementById('cancelEditButton').addEventListener('click', () => resetEdit());
     dateInput.addEventListener('change', suggestDailyMotivation);
     form.addEventListener('input', updateActionPreview);
@@ -786,7 +899,7 @@
     });
     form.addEventListener('submit', async (event) => { event.preventDefault(); const button = document.getElementById('submitRecordButton'); const record = { ...Object.fromEntries(new FormData(form).entries()), team: groupName, owner: '', laborType: 'group' }; button.disabled = true; button.textContent = editingId ? 'Guardando...' : 'Publicando...'; try { if (editingId) await updateRecord(editingId, record); else await saveRecord(record); resetEdit(); render(); document.getElementById('resumen').scrollIntoView({ behavior: 'smooth' }); } catch (error) { loginMessage.textContent = error.message; } finally { button.disabled = false; if (!editingId) button.textContent = 'Publicar registro'; } });
     renderBulkTable();
-    if (sessionToken && apiUrl) { setAppAccess(true); setEditorState({ role: sessionRole, name: sessionName }); render(getRecords()); loadRecords().then(render); } else { setAppAccess(false); }
+    if (sessionToken && apiUrl) { setAppAccess(true); setEditorState({ role: sessionRole, name: sessionName }); render(getRecords()); loadRecords().then(render); loadWeeklyBonuses().catch((error) => { dataStatus.textContent = error.message; dataStatus.hidden = false; }); } else { setAppAccess(false); }
   </script>
 </body>
 </html>

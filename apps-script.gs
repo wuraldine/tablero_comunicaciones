@@ -1,5 +1,7 @@
 const SHEET_NAME = 'Registros';
 const USERS_SHEET_NAME = 'Usuarios';
+const WEEKLY_BONUSES_SHEET_NAME = 'Bonificaciones';
+const WEEKLY_BONUSES_HEADERS = ['weekKey', 'owner', 'userKey', 'amount'];
 const HEADERS = ['date', 'team', 'owner', 'safety', 'attendance', 'base', 'performance', 'quality', 'cost', 'motivation', 'message', 'cause', 'planAccion', 'laborType', 'userKey', 'groupPerformance', 'groupQuality', 'bonificacion'];
 const USER_HEADERS = ['username', 'name', 'passwordHash', 'initialPassword', 'active'];
 const SESSION_TTL_SECONDS = 21600;
@@ -23,6 +25,14 @@ function getUsersSheet() {
   let sheet = spreadsheet.getSheetByName(USERS_SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(USERS_SHEET_NAME);
   if (sheet.getLastRow() === 0) sheet.appendRow(USER_HEADERS);
+  return sheet;
+}
+
+function getWeeklyBonusesSheet() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = spreadsheet.getSheetByName(WEEKLY_BONUSES_SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(WEEKLY_BONUSES_SHEET_NAME);
+  if (sheet.getLastRow() === 0) sheet.appendRow(WEEKLY_BONUSES_HEADERS);
   return sheet;
 }
 
@@ -215,9 +225,10 @@ function hashPassword(password) {
 }
 
 function doGet(event) {
-  if (event.parameter.action !== 'list') return json({ ok: true, message: 'Tablero de comunicaciones activo' });
+  if (event.parameter.action !== 'list' && event.parameter.action !== 'weeklyBonuses') return json({ ok: true, message: 'Tablero de comunicaciones activo' });
   const session = getSession(event.parameter.token);
   if (!session) return json({ ok: false, message: 'Sesión no autorizada.' });
+  if (event.parameter.action === 'weeklyBonuses') return listWeeklyBonuses(session);
   const sheet = getSheet();
   const rows = sheet.getDataRange().getValues();
   const allRecords = rows.slice(1).map((row, rowIndex) => {
@@ -229,6 +240,15 @@ function doGet(event) {
   const ownRecords = allRecords.filter((record) => record.laborType !== 'group' && (record.userKey === session.username || samePerson(record.owner, session.name)));
   const groupRecords = buildGroupRecords(allRecords);
   return json([...groupRecords, ...ownRecords]);
+}
+
+function listWeeklyBonuses(session) {
+  const sheet = getWeeklyBonusesSheet();
+  if (sheet.getLastRow() < 2) return json([]);
+  const bonuses = sheet.getRange(2, 1, sheet.getLastRow() - 1, WEEKLY_BONUSES_HEADERS.length).getValues()
+    .map((row) => ({ weekKey: String(row[0]), owner: String(row[1]), userKey: String(row[2]), amount: String(row[3] ?? '') }))
+    .filter((bonus) => session.role === 'admin' || bonus.userKey === session.username);
+  return json(bonuses.map(({ weekKey, owner, amount }) => ({ weekKey, owner, amount })));
 }
 
 function buildGroupRecords(records) {
@@ -282,6 +302,7 @@ function doPost(event) {
   if (!session) return json({ ok: false, message: 'Sesión no autorizada.' });
   if (payload.action === 'changePassword') return changePassword(session, payload);
   if (session.role !== 'admin') return json({ ok: false, message: 'Sesión no autorizada.' });
+  if (payload.action === 'saveWeeklyBonuses') return saveWeeklyBonuses(payload);
   const sheet = getSheet();
   if (payload.action === 'save') {
     sheet.appendRow(recordValues(payload.record, payload.record.groupPerformance, payload.record.groupQuality));
@@ -301,6 +322,39 @@ function doPost(event) {
   else if (payload.action === 'delete') deleteRecord(sheet, payload.id);
   else return json({ ok: false, message: 'Acción no válida.' });
   return json({ ok: true });
+}
+
+function saveWeeklyBonuses(payload) {
+  const weekKey = String(payload.weekKey || '').trim();
+  const bonuses = Array.isArray(payload.bonuses) ? payload.bonuses : [];
+  if (!/^\d{4}-\d{2}$/.test(weekKey)) return json({ ok: false, message: 'La semana seleccionada no es válida.' });
+  if (!bonuses.length) return json({ ok: false, message: 'No se recibieron bonificaciones para guardar.' });
+  const sheet = getWeeklyBonusesSheet();
+  const existing = sheet.getLastRow() > 1
+    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, WEEKLY_BONUSES_HEADERS.length).getValues()
+    : [];
+  const rowByKey = new Map();
+  existing.forEach((row, index) => rowByKey.set(`${row[0]}:${row[2]}`, index));
+  const updatedRows = existing.slice();
+  const additions = [];
+  const seenUsers = new Set();
+  for (const bonus of bonuses) {
+    const owner = canonicalNameFor(bonus.owner);
+    const userKey = usernameForName(owner);
+    const rawAmount = String(bonus.amount ?? '').trim();
+    const amount = rawAmount === '' ? '' : Number(rawAmount);
+    if (!userKey) return json({ ok: false, message: `No se encontró el usuario de ${owner}.` });
+    if (rawAmount !== '' && (!Number.isFinite(amount) || amount < 0)) return json({ ok: false, message: `La bonificación de ${owner} debe ser un importe válido igual o mayor que cero.` });
+    if (seenUsers.has(userKey)) return json({ ok: false, message: `La persona ${owner} aparece más de una vez.` });
+    seenUsers.add(userKey);
+    const row = [weekKey, owner, userKey, amount === '' ? '' : String(amount)];
+    const key = `${weekKey}:${userKey}`;
+    if (rowByKey.has(key)) updatedRows[rowByKey.get(key)] = row;
+    else additions.push(row);
+  }
+  if (updatedRows.length) sheet.getRange(2, 1, updatedRows.length, WEEKLY_BONUSES_HEADERS.length).setValues(updatedRows);
+  if (additions.length) sheet.getRange(sheet.getLastRow() + 1, 1, additions.length, WEEKLY_BONUSES_HEADERS.length).setValues(additions);
+  return json({ ok: true, count: bonuses.length });
 }
 
 function changePassword(session, payload) {
